@@ -2,7 +2,7 @@ import os
 from pathlib import Path
 from typing import List, Optional
 from pydantic_settings import BaseSettings, SettingsConfigDict
-from pydantic import Field, AliasChoices
+from pydantic import Field, AliasChoices, model_validator
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 
@@ -37,7 +37,15 @@ class Settings(BaseSettings):
     AIRLABS_CONNECT_TIMEOUT: float = 20.0
 
     # Scheduled Sync & Quota Protection (Free API Optimization)
-    # Sync every 2 hours = 7200 seconds (~10-12 calls per 24 hours)
+    # Configure sync interval in hours (e.g. 4 for every 4 hours, 2 for every 2 hours)
+    AIRLABS_SYNC_INTERVAL_HOURS: Optional[float] = Field(
+        default=None,
+        validation_alias=AliasChoices(
+            "AIRLABS_SYNC_INTERVAL_HOURS",
+            "AIRLABS_REQUEST_INTERVAL_HOURS",
+            "sync_interval_hours",
+        ),
+    )
     AIRLABS_SYNC_INTERVAL_SECONDS: int = 7200
     AIRLABS_MAX_DAILY_REQUESTS: int = 10
     AIRLABS_FETCH_GLOBAL: bool = True
@@ -51,6 +59,15 @@ class Settings(BaseSettings):
     # Cache Settings
     CACHE_TTL_SECONDS: int = 7200
     FALLBACK_SAMPLE_CACHE: bool = True
+
+    @model_validator(mode="after")
+    def calculate_sync_interval(self) -> "Settings":
+        if self.AIRLABS_SYNC_INTERVAL_HOURS is not None and self.AIRLABS_SYNC_INTERVAL_HOURS > 0:
+            self.AIRLABS_SYNC_INTERVAL_SECONDS = int(self.AIRLABS_SYNC_INTERVAL_HOURS * 3600)
+        else:
+            self.AIRLABS_SYNC_INTERVAL_HOURS = round(self.AIRLABS_SYNC_INTERVAL_SECONDS / 3600.0, 2)
+        self.CACHE_TTL_SECONDS = self.AIRLABS_SYNC_INTERVAL_SECONDS
+        return self
 
     # Default Bounding Box (Iran airspace coordinates)
     DEFAULT_LAMIN: Optional[float] = 24.0

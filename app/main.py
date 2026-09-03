@@ -17,7 +17,7 @@ async def lifespan(app: FastAPI):
     setup_logging()
     logger.info(f"Starting {settings.APP_NAME} v{settings.APP_VERSION}...")
     logger.info(f"Flight Data Provider: AirLabs API (https://airlabs.co)")
-    logger.info(f"Scheduled 2-Hour Global Cache Sync: {settings.AIRLABS_SYNC_INTERVAL_SECONDS}s interval")
+    logger.info(f"Scheduled Global Cache Sync: every {settings.AIRLABS_SYNC_INTERVAL_HOURS}h ({settings.AIRLABS_SYNC_INTERVAL_SECONDS}s interval)")
     logger.info(f"Daily API Quota Limit: {settings.AIRLABS_MAX_DAILY_REQUESTS} requests/24h")
 
     if settings.AIRLABS_API_KEY:
@@ -28,7 +28,7 @@ async def lifespan(app: FastAPI):
     # Load initial disk cache / sample data
     fleet_cache_manager.ensure_data_loaded()
 
-    # Start background 2-hour periodic sync worker
+    # Start background periodic sync worker
     if settings.AIRLABS_AUTO_SYNC_ENABLED:
         sync_worker.start()
 

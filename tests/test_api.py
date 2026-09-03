@@ -1,6 +1,7 @@
 import pytest
 from httpx import ASGITransport, AsyncClient
 
+from app.core.config import settings
 from app.main import app
 from app.schemas.airlabs import AirLabsFlight
 from app.services.flight_enricher import (
@@ -48,8 +49,8 @@ async def test_cache_status_endpoint():
         assert data["status"] == "healthy"
         assert "total_cached_aircraft" in data
         assert "sync_interval_seconds" in data
-        assert data["sync_interval_seconds"] == 7200
-        assert data["daily_requests_limit"] == 10
+        assert data["sync_interval_seconds"] == settings.AIRLABS_SYNC_INTERVAL_SECONDS
+        assert data["daily_requests_limit"] == settings.AIRLABS_MAX_DAILY_REQUESTS
 
 
 @pytest.mark.asyncio

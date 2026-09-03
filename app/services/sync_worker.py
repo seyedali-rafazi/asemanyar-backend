@@ -31,7 +31,7 @@ class SyncWorker:
             fleet_cache_manager.last_sync_message = quota_msg
             return False
 
-        logger.info(f"Starting scheduled 2-hour AirLabs global sync. {quota_msg}")
+        logger.info(f"Starting scheduled {settings.AIRLABS_SYNC_INTERVAL_HOURS}h AirLabs global sync. {quota_msg}")
         fleet_cache_manager.record_api_call()
 
         flights, ts, success, msg = await airlabs_service.fetch_global_flights()
