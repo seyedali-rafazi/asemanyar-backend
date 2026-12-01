@@ -1,7 +1,7 @@
 import json
 import os
 from typing import List
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Response
 
 from ....schemas.antenna import Antenna, AntennaListResponse
 
@@ -48,10 +48,11 @@ ANTENNAS = _load_antennas()
 
 
 @router.get("", response_model=AntennaListResponse)
-async def list_antennas():
+async def list_antennas(response: Response):
     """
     Returns reference list of ground tracking antennas and ADS-B receivers.
     """
+    response.headers["Cache-Control"] = "public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800"
     return AntennaListResponse(total=len(ANTENNAS), antennas=ANTENNAS)
 
 

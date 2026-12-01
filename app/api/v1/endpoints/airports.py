@@ -1,7 +1,7 @@
 import json
 import os
 from typing import List, Optional
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Response
 
 from ....schemas.airport import Airport, AirportListResponse
 
@@ -51,10 +51,11 @@ AIRPORTS = _load_airports()
 
 
 @router.get("", response_model=AirportListResponse)
-async def list_airports():
+async def list_airports(response: Response):
     """
     Returns reference list of major airports with ICAO/IATA codes and positions.
     """
+    response.headers["Cache-Control"] = "public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800"
     return AirportListResponse(total=len(AIRPORTS), airports=AIRPORTS)
 
 

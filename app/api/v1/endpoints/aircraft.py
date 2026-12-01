@@ -1,6 +1,6 @@
 import time
 from typing import Any, Dict, List, Optional
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, HTTPException, Query, Response
 
 from ....core.config import settings
 from ....schemas.aircraft import (
@@ -43,6 +43,7 @@ async def trigger_cache_sync():
 
 @router.get("", response_model=AircraftListResponse)
 async def list_aircraft(
+    response: Response,
     lamin: Optional[float] = Query(default=settings.DEFAULT_LAMIN, description="Lower latitude bound"),
     lomin: Optional[float] = Query(default=settings.DEFAULT_LOMIN, description="Lower longitude bound"),
     lamax: Optional[float] = Query(default=settings.DEFAULT_LAMAX, description="Upper latitude bound"),
@@ -60,6 +61,7 @@ async def list_aircraft(
     All queries are served instantly from the persistent in-memory global cache
     (synced every 2 hours, max 10 requests / 24h) without making any external API calls.
     """
+    response.headers["Cache-Control"] = "public, max-age=10, s-maxage=30, stale-while-revalidate=3600"
     filtered_list = fleet_cache_manager.get_aircraft(
         lamin=lamin,
         lomin=lomin,
