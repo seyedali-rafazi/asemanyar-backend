@@ -1,6 +1,7 @@
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import JSONResponse
 
 from .api.v1.router import api_v1_router
@@ -48,6 +49,9 @@ app = FastAPI(
     docs_url="/docs",
     redoc_url="/redoc",
 )
+
+# Compress large JSON responses (world airports, world antennas, global fleet)
+app.add_middleware(GZipMiddleware, minimum_size=1000)
 
 # Configure CORS for Vite & React Frontend
 app.add_middleware(

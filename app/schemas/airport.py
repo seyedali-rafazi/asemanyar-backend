@@ -13,6 +13,7 @@ class Airport(BaseModel):
     country: str
     elevation_ft: int
     runways: int
+    size: Optional[str] = None
 
 
 class AirportListResponse(BaseModel):

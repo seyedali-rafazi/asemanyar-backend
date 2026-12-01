@@ -1,3 +1,14 @@
+# Python bytecode & caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+ENV/
+
 # Cache data
 app/data/aircraft_cache.json
 app/data/*.tmp

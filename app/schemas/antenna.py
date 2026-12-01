@@ -13,6 +13,8 @@ class Antenna(BaseModel):
     frequency: Optional[str] = None
     frequency_mhz: Optional[float] = None
     operator: Optional[str] = None
+    country: Optional[str] = None
+    power: Optional[str] = None
     city: Optional[str] = None
     code: Optional[str] = None
 
