@@ -251,8 +251,15 @@ class FleetCacheManager:
         lomax: Optional[float] = None,
         search: Optional[str] = None,
         airline: Optional[str] = None,
+        aircraft_type: Optional[str] = None,
+        origin: Optional[str] = None,
+        destination: Optional[str] = None,
+        country: Optional[str] = None,
+        squawk: Optional[str] = None,
         min_altitude: Optional[int] = None,
         max_altitude: Optional[int] = None,
+        min_speed: Optional[int] = None,
+        max_speed: Optional[int] = None,
         on_ground: Optional[bool] = None,
     ) -> List[Aircraft]:
         """
@@ -263,6 +270,14 @@ class FleetCacheManager:
         has_bbox = (
             lamin is not None and lomin is not None and lamax is not None and lomax is not None
         )
+
+        search_q = search.strip().lower() if search and search.strip() else None
+        airline_q = airline.strip().lower() if airline and airline.strip() else None
+        type_q = aircraft_type.strip().lower() if aircraft_type and aircraft_type.strip() else None
+        origin_q = origin.strip().lower() if origin and origin.strip() else None
+        dest_q = destination.strip().lower() if destination and destination.strip() else None
+        country_q = country.strip().lower() if country and country.strip() else None
+        squawk_q = squawk.strip().lower() if squawk and squawk.strip() else None
 
         results: List[Aircraft] = []
         for ac in self._aircraft:
@@ -277,21 +292,68 @@ class FleetCacheManager:
                     if ac.lon < lomin and ac.lon > lomax:
                         continue
 
-            if search:
-                q = search.lower()
+            if search_q:
                 match = (
-                    q in ac.callsign.lower()
-                    or q in ac.airline.lower()
-                    or q in ac.id.lower()
-                    or (ac.reg_number and q in ac.reg_number.lower())
-                    or (ac.flight_iata and q in ac.flight_iata.lower())
-                    or (ac.flight_icao and q in ac.flight_icao.lower())
+                    search_q in ac.callsign.lower()
+                    or search_q in ac.airline.lower()
+                    or search_q in ac.id.lower()
+                    or search_q in ac.aircraftType.lower()
+                    or search_q in ac.origin_city.lower()
+                    or search_q in ac.destination_city.lower()
+                    or (ac.reg_number and search_q in ac.reg_number.lower())
+                    or (ac.flight_iata and search_q in ac.flight_iata.lower())
+                    or (ac.flight_icao and search_q in ac.flight_icao.lower())
+                    or (ac.aircraft_icao and search_q in ac.aircraft_icao.lower())
+                    or (ac.dep_iata and search_q in ac.dep_iata.lower())
+                    or (ac.arr_iata and search_q in ac.arr_iata.lower())
+                    or (ac.country and search_q in ac.country.lower())
+                    or (ac.squawk and search_q in ac.squawk.lower())
                 )
                 if not match:
                     continue
 
-            if airline and airline.lower() not in ac.airline.lower():
-                continue
+            if airline_q:
+                airline_match = (
+                    airline_q in ac.airline.lower()
+                    or (ac.airline_icao and airline_q in ac.airline_icao.lower())
+                    or (ac.airline_iata and airline_q in ac.airline_iata.lower())
+                )
+                if not airline_match:
+                    continue
+
+            if type_q:
+                type_match = (
+                    type_q in ac.aircraftType.lower()
+                    or (ac.aircraft_icao and type_q in ac.aircraft_icao.lower())
+                )
+                if not type_match:
+                    continue
+
+            if origin_q:
+                origin_match = (
+                    origin_q in ac.origin_city.lower()
+                    or (ac.dep_iata and origin_q in ac.dep_iata.lower())
+                    or (ac.dep_icao and origin_q in ac.dep_icao.lower())
+                )
+                if not origin_match:
+                    continue
+
+            if dest_q:
+                dest_match = (
+                    dest_q in ac.destination_city.lower()
+                    or (ac.arr_iata and dest_q in ac.arr_iata.lower())
+                    or (ac.arr_icao and dest_q in ac.arr_icao.lower())
+                )
+                if not dest_match:
+                    continue
+
+            if country_q:
+                if not ac.country or country_q not in ac.country.lower():
+                    continue
+
+            if squawk_q:
+                if not ac.squawk or squawk_q not in ac.squawk.lower():
+                    continue
 
             if min_altitude is not None and ac.altitude_ft < min_altitude:
                 continue
@@ -299,7 +361,13 @@ class FleetCacheManager:
             if max_altitude is not None and ac.altitude_ft > max_altitude:
                 continue
 
-            if on_ground is not None and ac.on_ground != on_ground:
+            if min_speed is not None and ac.speed_kts < min_speed:
+                continue
+
+            if max_speed is not None and ac.speed_kts > max_speed:
+                continue
+
+            if on_ground is not None and bool(ac.on_ground) != on_ground:
                 continue
 
             results.append(ac)

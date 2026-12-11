@@ -203,3 +203,53 @@ def test_quota_manager():
     # Verify quota tracker works correctly
     can_call, _ = fleet_cache_manager.can_make_api_call()
     assert can_call is True
+
+
+@pytest.mark.asyncio
+async def test_aircraft_advanced_filters():
+    transport = ASGITransport(app=app)
+    async with AsyncClient(transport=transport, base_url="http://test") as client:
+        all_resp = await client.get(
+            "/api/v1/aircraft?lamin=-90&lomin=-180&lamax=90&lomax=180"
+        )
+        assert all_resp.status_code == 200
+        all_aircraft = all_resp.json()["aircraft"]
+        assert len(all_aircraft) > 0
+
+        sample = all_aircraft[0]
+        # Filter by airline and altitude range around the sample aircraft
+        min_alt = max(0, sample["altitude_ft"] - 1000)
+        max_alt = sample["altitude_ft"] + 1000
+        filtered_resp = await client.get(
+            "/api/v1/aircraft",
+            params={
+                "lamin": -90,
+                "lomin": -180,
+                "lamax": 90,
+                "lomax": 180,
+                "airline": sample["airline"],
+                "aircraft_type": sample["aircraftType"],
+                "min_altitude": min_alt,
+                "max_altitude": max_alt,
+                "min_speed": max(0, sample["speed_kts"] - 50),
+                "max_speed": sample["speed_kts"] + 50,
+            },
+        )
+        assert filtered_resp.status_code == 200
+        filtered_data = filtered_resp.json()
+        assert filtered_data["total"] >= 1
+        assert any(ac["id"] == sample["id"] for ac in filtered_data["aircraft"])
+
+        # Impossible filter should return 0 results
+        empty_resp = await client.get(
+            "/api/v1/aircraft",
+            params={
+                "lamin": -90,
+                "lomin": -180,
+                "lamax": 90,
+                "lomax": 180,
+                "squawk": "NONEXISTENT_SQUAWK_9999",
+            },
+        )
+        assert empty_resp.status_code == 200
+        assert empty_resp.json()["total"] == 0
