@@ -83,5 +83,20 @@ class Settings(BaseSettings):
         "http://127.0.0.1:3000",
     ]
 
+    # Database Configuration (Neon PostgreSQL)
+    DATABASE_URL: Optional[str] = Field(
+        default=None,
+        validation_alias=AliasChoices("DATABASE_URL", "POSTGRES_URL", "DATABASE_URL_UNPOOLED"),
+    )
+    DATABASE_URL_UNPOOLED: Optional[str] = None
+
+    # Authentication / JWT Configuration
+    JWT_SECRET_KEY: str = Field(
+        default="asemanha-dev-jwt-secret-change-in-production-9f8a7b6c5d4e3f2a1b",
+        validation_alias=AliasChoices("JWT_SECRET_KEY", "SECRET_KEY"),
+    )
+    JWT_ALGORITHM: str = "HS256"
+    JWT_ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24 * 7  # 7 days
+
 
 settings = Settings()

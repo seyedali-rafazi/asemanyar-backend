@@ -6,6 +6,7 @@ from fastapi.responses import JSONResponse
 
 from .api.v1.router import api_v1_router
 from .core.config import settings
+from .core.database import close_db, init_db
 from .core.logging import logger, setup_logging
 from .services.airlabs_service import airlabs_service
 from .services.fleet_cache_manager import fleet_cache_manager
@@ -26,6 +27,9 @@ async def lifespan(app: FastAPI):
     else:
         logger.warning("AirLabs API Key: Not Configured (Using SampleData fallback)")
 
+    # Initialize database tables (users, etc.) if DATABASE_URL is configured
+    await init_db()
+
     # Load initial disk cache / sample data
     fleet_cache_manager.ensure_data_loaded()
 
@@ -39,6 +43,7 @@ async def lifespan(app: FastAPI):
     logger.info("Shutting down backend services...")
     await sync_worker.stop()
     await airlabs_service.close()
+    await close_db()
 
 
 app = FastAPI(
@@ -77,6 +82,7 @@ async def root():
         "mode": "scheduled_global_cache",
         "docs": "/docs",
         "endpoints": {
+            "auth": f"{settings.API_V1_STR}/auth",
             "aircraft": f"{settings.API_V1_STR}/aircraft",
             "cache_status": f"{settings.API_V1_STR}/aircraft/cache/status",
             "states": f"{settings.API_V1_STR}/states/all",
