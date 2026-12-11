@@ -2,6 +2,7 @@ import ssl
 from typing import AsyncGenerator, Optional
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
+from sqlalchemy import text
 from sqlalchemy.ext.asyncio import (
     AsyncEngine,
     AsyncSession,
@@ -108,6 +109,26 @@ async def init_db() -> bool:
     try:
         async with db_engine.begin() as conn:
             await conn.run_sync(Base.metadata.create_all)
+            # Idempotent schema migration for OAuth2 columns on existing users table
+            await conn.execute(
+                text("ALTER TABLE users ALTER COLUMN hashed_password DROP NOT NULL")
+            )
+            await conn.execute(
+                text(
+                    "ALTER TABLE users ADD COLUMN IF NOT EXISTS auth_provider VARCHAR(32) NOT NULL DEFAULT 'local'"
+                )
+            )
+            await conn.execute(
+                text("ALTER TABLE users ADD COLUMN IF NOT EXISTS google_id VARCHAR(255)")
+            )
+            await conn.execute(
+                text("ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar_url VARCHAR(512)")
+            )
+            await conn.execute(
+                text(
+                    "CREATE UNIQUE INDEX IF NOT EXISTS ix_users_google_id ON users (google_id) WHERE google_id IS NOT NULL"
+                )
+            )
         logger.info("Database connected and tables verified (users).")
         return True
     except Exception as exc:

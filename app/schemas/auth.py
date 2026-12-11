@@ -21,6 +21,8 @@ class UserResponse(BaseModel):
     id: int
     email: EmailStr
     full_name: Optional[str] = None
+    auth_provider: str = "local"
+    avatar_url: Optional[str] = None
     is_active: bool = True
     created_at: datetime
 

@@ -81,6 +81,8 @@ class Settings(BaseSettings):
         "http://localhost:3000",
         "http://127.0.0.1:5173",
         "http://127.0.0.1:3000",
+        "https://www.asemanyar.ir",
+        "https://asemanyar.ir",
     ]
 
     # Database Configuration (Neon PostgreSQL)
@@ -97,6 +99,12 @@ class Settings(BaseSettings):
     )
     JWT_ALGORITHM: str = "HS256"
     JWT_ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24 * 7  # 7 days
+
+    # Google OAuth2 Configuration
+    GOOGLE_CLIENT_ID: Optional[str] = None
+    GOOGLE_CLIENT_SECRET: Optional[str] = None
+    GOOGLE_REDIRECT_URI: Optional[str] = None
+    FRONTEND_URL: str = "https://www.asemanyar.ir"
 
 
 settings = Settings()
